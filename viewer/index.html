@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tessera · visualizador</title>
+<style>
+:root {
+  --bg: oklch(0.975 0.006 240);
+  --panel: oklch(0.995 0.004 240);
+  --line: oklch(0.89 0.01 240);
+  --text: oklch(0.25 0.015 250);
+  --muted: oklch(0.48 0.015 250);
+  --accent: oklch(0.52 0.12 245);
+  --accent-soft: oklch(0.93 0.04 245);
+  --danger: oklch(0.5 0.17 25);
+  --canvas: oklch(0.93 0.008 240);
+  --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text); background: var(--bg);
+  display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 100%;
+}
+aside {
+  background: var(--panel); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; min-height: 0; min-width: 0;
+}
+header { padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 16px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+section { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+button {
+  font: inherit; color: inherit; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+button:hover { background: var(--accent-soft); }
+button:active { transform: translateY(1px); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"], button[aria-current="true"] {
+  background: var(--accent-soft); border-color: var(--accent); color: oklch(0.35 0.1 245);
+}
+button:disabled { opacity: 0.45; cursor: default; }
+#list { flex: 1; overflow: auto; padding: 8px; min-height: 0; }
+#list .group { font-size: 11px; color: var(--muted); padding: 10px 8px 4px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+#list button {
+  display: flex; width: 100%; justify-content: space-between; gap: 8px; align-items: baseline;
+  border-color: transparent; background: transparent; text-align: left; padding: 6px 8px;
+}
+#list button:hover { background: var(--accent-soft); }
+#list button[aria-current="true"] { border-color: var(--accent); }
+.dim { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.empty { color: var(--muted); padding: 12px 8px; }
+main { position: relative; min-width: 0; min-height: 0; background: var(--canvas); }
+canvas { display: block; width: 100%; height: 100%; outline: none; }
+.bar {
+  position: absolute; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  background: color-mix(in oklch, var(--panel) 92%, transparent); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px;
+}
+#top { top: 12px; }
+#bottom { bottom: 12px; }
+#title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+#meta { margin-left: auto; }
+.spacer { flex: 1; }
+label.inline { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+input[type="range"] { width: 140px; accent-color: var(--accent); }
+#status { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+#status > div {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+  pointer-events: auto; display: flex; gap: 10px; align-items: center;
+}
+#status[hidden] { display: none; }
+#status.error > div { border-color: var(--danger); color: var(--danger); }
+kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel); }
+.keys { color: var(--muted); font-size: 12px; }
+@media (max-width: 1100px) { .keys { display: none; } }
+@media (max-width: 760px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 45% 55%; }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); order: 2; }
+  main { order: 1; }
+  .keys { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<aside aria-label="Variações">
+  <header style="display:flex;justify-content:space-between;align-items:baseline"><h1>Tessera</h1><a href="fea.html" style="color:var(--accent);font-size:13px">Simulação</a></header>
+  <section>
+    <h2>Montagens</h2>
+    <div class="chips" id="scenes"></div>
+  </section>
+  <section>
+    <h2>Tipo</h2>
+    <div class="chips" id="types" role="group" aria-label="Filtrar por tipo"></div>
+  </section>
+  <section id="heights-sec">
+    <h2>Altura</h2>
+    <div class="chips" id="heights" role="group" aria-label="Filtrar por altura"></div>
+  </section>
+  <nav id="list" aria-label="Peças"></nav>
+</aside>
+<main>
+  <canvas id="c" tabindex="0" aria-label="Visualização 3D. Arraste para girar, role para aproximar."></canvas>
+  <div class="bar" id="top">
+    <button id="prev" aria-label="Variação anterior">←</button>
+    <button id="next" aria-label="Próxima variação">→</button>
+    <span id="title">—</span>
+    <span class="dim" id="meta"></span>
+  </div>
+  <div class="bar" id="bottom">
+    <label class="inline" id="explode-wrap">Explodir
+      <input type="range" id="explode" min="0" max="40" value="0" step="1">
+    </label>
+    <button id="plate" aria-pressed="true">Mesa 220</button>
+    <button id="wire" aria-pressed="false">Arestas</button>
+    <button id="reset">Recentralizar</button>
+    <span class="spacer"></span>
+    <span class="keys"><kbd>←</kbd><kbd>→</kbd> variação · <kbd>R</kbd> recentralizar</span>
+  </div>
+  <div id="status" hidden><div><span id="status-text"></span><button id="retry" hidden>Tentar de novo</button></div></div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = (id) => document.getElementById(id);
+const STL = '../stl/';
+const GAP = 0.2;            // half of the 0.4 mm gap between boxes
+const PLATE_T = 1.5;        // connector plate thickness (fin connectors are exported upside down)
+const COL = { a: 0x7fb2d8, b: 0x3d5f8f, c: 0xe8963a, d: 0xa8d3ea };
+
+const TYPES = {
+  box:       { label: 'Caixa',     order: 0 },
+  ring:      { label: 'Anel',      order: 2 },
+  tray:      { label: 'Bandeja',   order: 3 },
+  connector: { label: 'Conector',  order: 4 },
+};
+
+/* ---------- three.js ---------- */
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe6ebef);
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 10000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(-150, -250, 400);
+scene.add(sun);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 220 x 220 build plate with the 10 mm grid
+const plate = new THREE.Group();
+const grid = new THREE.GridHelper(220, 22, 0x9aa8b4, 0xc4ced6);
+grid.rotation.x = Math.PI / 2;
+grid.position.set(110, 110, -0.05);
+plate.add(grid);
+const edge = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.PlaneGeometry(220, 220)),
+  new THREE.LineBasicMaterial({ color: 0x5c6b78 }));
+edge.position.set(110, 110, -0.04);
+plate.add(edge);
+scene.add(plate);
+
+const model = new THREE.Group();
+scene.add(model);
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = canvas.parentElement;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas.parentElement);
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+
+/* ---------- loading ---------- */
+const loader = new STLLoader();
+const cache = new Map();
+function geometry(file) {
+  if (!cache.has(file)) {
+    cache.set(file, loader.loadAsync(STL + file).then((g) => { g.computeVertexNormals(); return g; })
+      .catch((e) => { cache.delete(file); throw e; }));
+  }
+  return cache.get(file);
+}
+
+let wire = false;
+function mesh(g, color) {
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.6,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30),
+    new THREE.LineBasicMaterial({ color: 0x14202b }));
+  e.visible = wire;
+  e.userData.edges = true;
+  m.add(e);
+  return m;
+}
+
+/* ---------- catalogue from the http.server directory listings ---------- */
+async function listDir(path) {
+  const r = await fetch(STL + path);
+  if (!r.ok) throw new Error(r.status);
+  const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+  return [...doc.querySelectorAll('a')].map((a) => decodeURIComponent(a.getAttribute('href')));
+}
+
+function parse(file) {
+  const name = file.split('/').pop().replace('.stl', '');
+  let m;
+  if ((m = name.match(/^(box|box_open)_(\d+)x(\d+)x(\d+)(_n\d+)?$/))) {
+    const [, t, x, y, z, rib] = m;
+    return { file, type: t === 'box_open' ? 'box' : t, nx: +x, ny: +y + (rib ? 0.5 : 0), nz: +z,
+      label: `${TYPES[t === 'box_open' ? 'box' : t].label}${t === 'box_open' ? ' sem pinos' : ''} ${x}×${y}×${z}${rib ? ` · nervuras ${rib.slice(2)} mm` : ''}`,
+      mm: `${x * 10}×${y * 10}×${z * 10}` };
+  }
+  if ((m = name.match(/^(ring|tray)_(\d+)x(\d+)$/))) {
+    const [, t, x, y] = m;
+    return { file, type: t, nx: +x, ny: +y, nz: 0, label: `${TYPES[t].label} ${x}×${y}`, mm: `${x * 10}×${y * 10}` };
+  }
+  if ((m = name.match(/^connector_(\d)c(_stack)?(?:_fin([\d.]+))?$/))) {
+    const [, c, stack, fin] = m;
+    return { file, type: 'connector', nx: +c, ny: fin ? +fin : stack ? 0.5 : 0, nz: 0,
+      label: `${c} ${c === '1' ? 'canto' : 'cantos'}${stack ? ' · empilhar' : ''}${fin ? ` + espaçador ${fin} mm` : ''}`, mm: '' };
+  }
+  return null;
+}
+
+async function catalogue() {
+  const parts = [];
+  for (const d of (await listDir('')).filter((h) => h.endsWith('/'))) {
+    for (const f of (await listDir(d)).filter((h) => h.endsWith('.stl'))) {
+      const p = parse(d + f);
+      if (p) parts.push(p);
+    }
+  }
+  return parts.sort((a, b) => TYPES[a.type].order - TYPES[b.type].order
+    || a.nz - b.nz || a.nx - b.nx || a.ny - b.ny);
+}
+
+/* ---------- assembly scenes ---------- */
+// junctions of an n x m grid of boxes `size` mm apart, with the connector
+// (quadrants present + rotation) each one needs
+const PI = Math.PI;
+function junctions(n, m, size, z, kind, lift, color) {
+  const out = [];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+    const ex = i === 0 || i === n, ey = j === 0 || j === m;
+    let c, rz = 0;
+    if (ex && ey) { c = 1; rz = i === 0 ? (j === 0 ? 0 : -PI / 2) : (j === 0 ? PI / 2 : PI); }
+    else if (ex || ey) { c = 2; rz = j === 0 ? 0 : j === m ? PI : i === 0 ? -PI / 2 : PI / 2; }
+    else c = 4;
+    if (kind === 'corners' && c !== 1) continue;
+    out.push({ file: `connector/connector_${c}c${kind === 'flat' ? '' : '_stack'}.stl`,
+      at: [i * size - GAP, j * size - GAP, z], rz, color, lift });
+  }
+  return out;
+}
+
+const SCENES = {
+  gaveta: {
+    label: 'Gaveta',
+    parts: [
+      ...[[0, 0, 'a'], [1, 0, 'b'], [0, 1, 'b'], [1, 1, 'a']].map(([i, j, c]) =>
+        ({ file: 'z50/box_5x5x5.stl', at: [i * 50, j * 50, 0], color: COL[c] })),
+      { file: 'connector/connector_4c.stl', at: [50 - GAP, 50 - GAP, 48.4], color: COL.c, lift: 1 },
+      { file: 'connector/connector_2c.stl', at: [50 - GAP, -GAP, 48.4], color: COL.c, lift: 1 },
+      { file: 'connector/connector_2c_fin5.stl', at: [-GAP, 50 - GAP, 48.4], color: COL.c, flip: true, rz: -PI / 2, lift: 1 },
+      { file: 'z50/box_10x10x5.stl', at: [110, 0, 0], color: COL.d },
+    ],
+  },
+  pilha: {
+    label: 'Pilha',
+    parts: [
+      ...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) =>
+        ({ file: 'z50/box_5x5x5.stl', at: [i * 50, j * 50, 0], color: COL.b })),
+      ...junctions(2, 2, 50, 48.4, 'stack', 1, COL.c),
+      ...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) =>
+        ({ file: 'z50/box_5x5x5.stl', at: [i * 50, j * 50, 50], color: COL.a, lift: 2 })),
+    ],
+  },
+  torre: {
+    label: 'Torre com anel',
+    parts: [
+      ...[[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) =>
+        ({ file: 'z50/box_5x5x5.stl', at: [i * 50, j * 50, 0], color: COL.a })),
+      ...junctions(2, 2, 50, 48.4, 'corners', 1, COL.c),
+      { file: 'ring/ring_10x10.stl', at: [0, 0, 50], color: COL.b, lift: 2 },
+      { file: 'tray/tray_10x10.stl', at: [1.8, 1.8, 55], color: COL.d, lift: 3 },
+      ...junctions(1, 1, 100, 58.4, 'corners', 3, COL.c),
+      { file: 'z50/box_10x10x5.stl', at: [0, 0, 60], color: COL.a, lift: 4 },
+    ],
+  },
+};
+
+/* ---------- state ---------- */
+let parts = [];
+let filterType = 'box';
+let filterH = 'all';
+let current = null;          // { kind: 'part', file } | { kind: 'scene', id }
+let loadToken = 0;
+
+const visible = () => parts.filter((p) => p.type === filterType
+  && (filterType !== 'box' || filterH === 'all' || p.nz === +filterH));
+
+function setStatus(text, error = false) {
+  $('status').hidden = !text;
+  $('status').classList.toggle('error', error);
+  $('status-text').textContent = text || '';
+  $('retry').hidden = !error;
+}
+
+function fit(box) {
+  const size = box.getSize(new THREE.Vector3());
+  const c = box.getCenter(new THREE.Vector3());
+  const r = Math.max(size.length() / 2, 15);
+  const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.45;
+  const dir = new THREE.Vector3(-0.55, -0.9, 0.75).normalize();
+  controls.target.copy(c);
+  camera.position.copy(c).addScaledVector(dir, dist);
+  camera.near = dist / 100; camera.far = dist * 20; camera.updateProjectionMatrix();
+}
+
+async function show(sel, { refit = true } = {}) {
+  current = sel;
+  const token = ++loadToken;
+  setStatus('Carregando…');
+  const defs = sel.kind === 'scene' ? SCENES[sel.id].parts : [{ file: sel.file, at: [0, 0, 0], color: COL.a }];
+  try {
+    const geos = await Promise.all(defs.map((d) => geometry(d.file)));
+    if (token !== loadToken) return;
+    model.clear();
+    defs.forEach((d, i) => {
+      const m = mesh(geos[i], d.color);
+      // fin connectors were exported upside down for printing: flip back in place
+      // un-flip first (X), then turn (Z): three.js applies the last axis of the order first
+      m.rotation.order = 'ZYX';
+      if (d.flip) m.rotation.x = Math.PI;
+      if (d.rz) m.rotation.z = d.rz;
+      m.userData = { at: d.at, flip: d.flip, lift: d.lift || 0 };
+      model.add(m);
+    });
+    applyExplode();
+    if (refit) fit(new THREE.Box3().setFromObject(model));
+    setStatus('');
+    renderMeta(defs, geos);
+  } catch (e) {
+    if (token !== loadToken) return;
+    setStatus(`Não foi possível carregar ${defs.find((d) => !cache.has(d.file))?.file || 'a peça'}.`, true);
+  }
+  syncUI();
+  writeHash();
+}
+
+function applyExplode() {
+  const ex = current?.kind === 'scene' ? +$('explode').value : 0;
+  for (const m of model.children) {
+    const { at, flip, lift } = m.userData;
+    m.position.set(at[0], at[1], at[2] + (flip ? PLATE_T : 0) + lift * ex);
+  }
+}
+
+function renderMeta(defs, geos) {
+  if (current.kind === 'scene') {
+    $('title').textContent = SCENES[current.id].label;
+    $('meta').textContent = `${defs.length} peças`;
+    return;
+  }
+  const p = parts.find((x) => x.file === current.file);
+  geos[0].computeBoundingBox();
+  const s = geos[0].boundingBox.getSize(new THREE.Vector3());
+  const tris = geos[0].attributes.position.count / 3;
+  $('title').textContent = `${TYPES[p.type].label}${p.type === 'connector' ? ' · ' : ' '}${p.type === 'connector' ? p.label : p.label.replace(/^\S+\s/, '')}`;
+  $('meta').textContent = `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm · ${tris.toLocaleString('pt-BR')} triângulos`;
+}
+
+/* ---------- UI ---------- */
+function chip(label, pressed, onClick, attr = 'aria-pressed') {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.setAttribute(attr, String(pressed));
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function syncUI() {
+  $('scenes').replaceChildren(...Object.entries(SCENES).map(([id, s]) =>
+    chip(s.label, current?.kind === 'scene' && current.id === id, () => show({ kind: 'scene', id }), 'aria-current')));
+
+  const present = Object.keys(TYPES).filter((t) => parts.some((p) => p.type === t));
+  $('types').replaceChildren(...present.map((t) =>
+    chip(TYPES[t].label, t === filterType, () => { filterType = t; filterH = 'all'; refilter(); })));
+
+  const hasH = filterType === 'box';
+  $('heights-sec').hidden = !hasH;
+  if (hasH) {
+    const hs = [...new Set(parts.filter((p) => p.type === filterType).map((p) => p.nz))].sort((a, b) => a - b);
+    $('heights').replaceChildren(
+      chip('Todas', filterH === 'all', () => { filterH = 'all'; refilter(); }),
+      ...hs.map((h) => chip(`${h * 10} mm`, filterH === String(h), () => { filterH = String(h); refilter(); })));
+  }
+
+  const list = visible();
+  const nav = $('list');
+  if (!list.length) {
+    nav.replaceChildren(Object.assign(document.createElement('p'), { className: 'empty',
+      textContent: parts.length ? 'Nenhuma peça com esse filtro.' : 'Nenhum STL. Rode ./export.sh.' }));
+  } else {
+    const nodes = [];
+    let lastGroup = null;
+    for (const p of list) {
+      const g = p.nz ? `Altura ${p.nz * 10} mm` : null;
+      if (g && g !== lastGroup && filterH === 'all') {
+        nodes.push(Object.assign(document.createElement('div'), { className: 'group', textContent: g }));
+        lastGroup = g;
+      }
+      const b = document.createElement('button');
+      const name = document.createElement('span');
+      name.textContent = p.type === 'connector' ? p.label : p.label.replace(/^\S+\s/, '');
+      const dim = document.createElement('span');
+      dim.className = 'dim';
+      dim.textContent = p.mm ? `${p.mm} mm` : '';
+      b.append(name, dim);
+      const on = current?.kind === 'part' && current.file === p.file;
+      b.setAttribute('aria-current', String(on));
+      b.addEventListener('click', () => show({ kind: 'part', file: p.file }));
+      nodes.push(b);
+    }
+    nav.replaceChildren(...nodes);
+    nav.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  const isScene = current?.kind === 'scene';
+  $('explode-wrap').hidden = !isScene;
+  const seq = sequence();
+  $('prev').disabled = seq.length < 2;
+  $('next').disabled = seq.length < 2;
+}
+
+// keep the shown part in step with the filter
+function refilter() {
+  const list = visible();
+  if (list.length && !list.some((p) => current?.kind === 'part' && p.file === current.file))
+    show({ kind: 'part', file: list[0].file });
+  else syncUI();
+}
+
+// prev/next walks the filtered list (or the scenes while a scene is shown)
+const sequence = () => current?.kind === 'scene'
+  ? Object.keys(SCENES).map((id) => ({ kind: 'scene', id }))
+  : visible().map((p) => ({ kind: 'part', file: p.file }));
+const same = (a, b) => a && b && a.kind === b.kind && (a.file || a.id) === (b.file || b.id);
+
+function step(d) {
+  const seq = sequence();
+  if (!seq.length) return;
+  const i = seq.findIndex((s) => same(s, current));
+  show(seq[(i + d + seq.length) % seq.length]);
+}
+
+function writeHash() {
+  const h = current.kind === 'scene' ? `cena=${current.id}&ex=${$('explode').value}` : `peca=${current.file}`;
+  history.replaceState(null, '', '#' + h);
+}
+function readHash() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (q.has('cena') && SCENES[q.get('cena')]) {
+    $('explode').value = q.get('ex') || 0;
+    return { kind: 'scene', id: q.get('cena') };
+  }
+  const p = parts.find((x) => x.file === q.get('peca'));
+  if (p) { filterType = p.type; return { kind: 'part', file: p.file }; }
+  return null;
+}
+
+addEventListener('hashchange', () => { const sel = readHash(); if (sel && !same(sel, current)) show(sel); });
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+$('reset').addEventListener('click', () => fit(new THREE.Box3().setFromObject(model)));
+$('explode').addEventListener('input', () => { applyExplode(); writeHash(); });
+$('explode').addEventListener('change', () => fit(new THREE.Box3().setFromObject(model)));
+$('plate').addEventListener('click', (e) => {
+  plate.visible = !plate.visible;
+  e.currentTarget.setAttribute('aria-pressed', String(plate.visible));
+});
+$('wire').addEventListener('click', (e) => {
+  wire = !wire;
+  model.traverse((o) => { if (o.userData.edges) o.visible = wire; });
+  e.currentTarget.setAttribute('aria-pressed', String(wire));
+});
+$('retry').addEventListener('click', () => current ? show(current) : boot());
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' && e.target === canvas) { e.preventDefault(); step(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' && e.target === canvas) { e.preventDefault(); step(-1); }
+  else if (e.key === 'r' || e.key === 'R') fit(new THREE.Box3().setFromObject(model));
+});
+
+async function boot() {
+  setStatus('Carregando lista…');
+  try {
+    parts = await catalogue();
+  } catch {
+    setStatus('Não foi possível ler a pasta stl/.', true);
+    return;
+  }
+  const first = readHash() || (parts[0] ? { kind: 'part', file: parts[0].file } : null);
+  if (first) show(first); else { setStatus(''); syncUI(); }
+}
+boot();
+</script>
+</body>
+</html>

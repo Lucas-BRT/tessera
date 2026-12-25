@@ -1,0 +1,234 @@
+{
+ "fundo_5x5x5_anel": {
+  "title": "Caixa 5×5×5 sobre anel, 2 kg dentro",
+  "case": "fundo_5x5x5_anel",
+  "part": [
+   5,
+   5,
+   5
+  ],
+  "floor": 1.6,
+  "kg": 2,
+  "quarter": true,
+  "elements": 13467,
+  "nodes": 26722,
+  "max_disp_mm": 0.033,
+  "max_vm_mpa": 1.14,
+  "p99_vm_mpa": 0.76,
+  "safety": 39.6,
+  "buckling_factor": null,
+  "buckling_load_kg": null,
+  "seconds": {
+   "freecad": 0.3,
+   "gmsh": 0.6,
+   "ccx": 3.5
+  },
+  "pressure_mpa": 0.010417482200902549,
+  "load_area_mm2": 470.84313708498985,
+  "faces": 1044,
+  "fixed_nodes": 647,
+  "force_n": 19.62
+ },
+ "fundo_20x20x10_anel": {
+  "title": "Caixa 20×20×10 sobre anel, 5 kg dentro",
+  "case": "fundo_20x20x10_anel",
+  "part": [
+   20,
+   20,
+   10
+  ],
+  "floor": 1.6,
+  "kg": 5,
+  "volume_cm3": 188.07,
+  "ribs": null,
+  "quarter": true,
+  "elements": 69607,
+  "nodes": 139539,
+  "max_disp_mm": 2.52,
+  "max_vm_mpa": 5.86,
+  "p99_vm_mpa": 3.34,
+  "safety": 9.0,
+  "buckling_factor": null,
+  "buckling_load_kg": null,
+  "seconds": {
+   "freecad": 0.4,
+   "gmsh": 4.2,
+   "ccx": 33.1
+  },
+  "pressure_mpa": 0.001311379072478237,
+  "load_area_mm2": 9350.843137084988,
+  "faces": 11676,
+  "fixed_nodes": 800,
+  "force_n": 49.050000000000004
+ },
+ "fundo_20x20x10_anel_f24": {
+  "title": "Mesma caixa, fundo de 2,4 mm",
+  "case": "fundo_20x20x10_anel_f24",
+  "part": [
+   20,
+   20,
+   10
+  ],
+  "floor": 2.4,
+  "kg": 5,
+  "volume_cm3": 218.92,
+  "ribs": null,
+  "quarter": true,
+  "elements": 73321,
+  "nodes": 144073,
+  "max_disp_mm": 0.765,
+  "max_vm_mpa": 2.39,
+  "p99_vm_mpa": 1.49,
+  "safety": 20.1,
+  "buckling_factor": null,
+  "buckling_load_kg": null,
+  "seconds": {
+   "freecad": 0.3,
+   "gmsh": 3.6,
+   "ccx": 34.7
+  },
+  "pressure_mpa": 0.001311379072478237,
+  "load_area_mm2": 9350.843137084988,
+  "faces": 11676,
+  "fixed_nodes": 800,
+  "force_n": 49.050000000000004
+ },
+ "pilha_5x5x5": {
+  "title": "Caixa 5×5×5 na base de uma pilha, 10 kg em cima",
+  "case": "pilha_5x5x5",
+  "part": [
+   5,
+   5,
+   5
+  ],
+  "floor": 1.6,
+  "kg": 10,
+  "quarter": false,
+  "elements": 60220,
+  "nodes": 117398,
+  "max_disp_mm": 0.008,
+  "max_vm_mpa": 0.54,
+  "p99_vm_mpa": 0.37,
+  "safety": 81.5,
+  "buckling_factor": 14.2,
+  "buckling_load_kg": 142.0,
+  "seconds": {
+   "freecad": 0.4,
+   "gmsh": 3.3,
+   "ccx": 83.6
+  },
+  "pressure_mpa": 0.32857717041800144,
+  "load_area_mm2": 298.56000000000455,
+  "faces": 242,
+  "fixed_nodes": 3205,
+  "force_n": 98.10000000000001
+ },
+ "fundo_20x20x10_anel_n3": {
+  "title": "Fundo 1,6 mm + nervuras de 3 mm a cada 50 mm",
+  "case": "fundo_20x20x10_anel_n3",
+  "part": [
+   20,
+   20,
+   10
+  ],
+  "floor": 1.6,
+  "kg": 5,
+  "volume_cm3": 192.26,
+  "ribs": {
+   "h": 3,
+   "t": 1.2,
+   "s": 50
+  },
+  "quarter": true,
+  "elements": 58661,
+  "nodes": 117775,
+  "max_disp_mm": 1.475,
+  "max_vm_mpa": 8.17,
+  "p99_vm_mpa": 2.46,
+  "safety": 12.2,
+  "buckling_factor": null,
+  "buckling_load_kg": null,
+  "seconds": {
+   "freecad": 0.4,
+   "gmsh": 2.8,
+   "ccx": 23.9
+  },
+  "pressure_mpa": 0.0013615978450439309,
+  "load_area_mm2": 9005.96313708499,
+  "faces": 6423,
+  "fixed_nodes": 770,
+  "force_n": 49.050000000000004
+ },
+ "fundo_20x20x10_anel_n5": {
+  "title": "Fundo 1,6 mm + nervuras de 5 mm a cada 50 mm",
+  "case": "fundo_20x20x10_anel_n5",
+  "part": [
+   20,
+   20,
+   10
+  ],
+  "floor": 1.6,
+  "kg": 5,
+  "volume_cm3": 195.06,
+  "ribs": {
+   "h": 5,
+   "t": 1.2,
+   "s": 50
+  },
+  "quarter": true,
+  "elements": 59594,
+  "nodes": 119524,
+  "max_disp_mm": 0.787,
+  "max_vm_mpa": 5.72,
+  "p99_vm_mpa": 1.93,
+  "safety": 15.6,
+  "buckling_factor": null,
+  "buckling_load_kg": null,
+  "seconds": {
+   "freecad": 0.4,
+   "gmsh": 2.9,
+   "ccx": 24.6
+  },
+  "pressure_mpa": 0.0013615978450439309,
+  "load_area_mm2": 9005.96313708499,
+  "faces": 6425,
+  "fixed_nodes": 770,
+  "force_n": 49.050000000000004
+ },
+ "fundo_20x20x10_anel_n3_s100": {
+  "title": "Fundo 1,6 mm + nervuras de 3 mm em cruz (a cada 100 mm)",
+  "case": "fundo_20x20x10_anel_n3_s100",
+  "part": [
+   20,
+   20,
+   10
+  ],
+  "floor": 1.6,
+  "kg": 5,
+  "volume_cm3": 189.48,
+  "ribs": {
+   "h": 3,
+   "t": 1.2,
+   "s": 100
+  },
+  "quarter": true,
+  "elements": 67939,
+  "nodes": 136202,
+  "max_disp_mm": 1.726,
+  "max_vm_mpa": 9.84,
+  "p99_vm_mpa": 2.79,
+  "safety": 10.7,
+  "buckling_factor": null,
+  "buckling_load_kg": null,
+  "seconds": {
+   "freecad": 0.3,
+   "gmsh": 3.5,
+   "ccx": 30.2
+  },
+  "pressure_mpa": 0.0013278054559489425,
+  "load_area_mm2": 9235.16313708499,
+  "faces": 11494,
+  "fixed_nodes": 770,
+  "force_n": 49.050000000000004
+ }
+}
