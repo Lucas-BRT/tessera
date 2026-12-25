@@ -13,6 +13,10 @@ __pycache__/
 fit_neg.stl
 *.tmp
 
+# Local friend print-pack bundle (duplicates stl/ + previews)
+for_printer_friend/
+*.zip
+
 # OS / editor clutter
 .DS_Store
 Thumbs.db
