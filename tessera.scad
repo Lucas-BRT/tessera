@@ -50,6 +50,9 @@ RING_FL  = 5;      // flange height = tray ledge
 RING_FW  = PC + SEAT_R + BOSS; // flange width, holds the corner seats
 TRAY_T   = 2;
 
+EF_CHAMFER = 0.25;  // first-layer anti-elephant-foot chamfer on connectors (PETG)
+FIN_CLR    = 0.15;  // clearance from drawer spacer fin to box outer face (PETG)
+
 $fn = 40;
 EPS = 0.01;
 
@@ -147,10 +150,16 @@ module floor_ribs(L, W, h, s, t) {
 
 module dividers(L, W, H, div_x, div_y, t = 1.2) {
     dh = H - CT - 1;   // stay below the pockets / plates
-    if (div_x > 0) for (i = [1:div_x])
-        translate([i*L/(div_x + 1) - t/2, 0, 0]) cube([t, W, dh]);
-    if (div_y > 0) for (j = [1:div_y])
-        translate([0, j*W/(div_y + 1) - t/2, 0]) cube([L, t, dh]);
+    if (div_x > 0) {
+        assert(L / (div_x + 1) >= t + 4, "too many div_x dividers for box width");
+        for (i = [1:div_x])
+            translate([i*L/(div_x + 1) - t/2, 0, 0]) cube([t, W, dh]);
+    }
+    if (div_y > 0) {
+        assert(W / (div_y + 1) >= t + 4, "too many div_y dividers for box depth");
+        for (j = [1:div_y])
+            translate([0, j*W/(div_y + 1) - t/2, 0]) cube([L, t, dh]);
+    }
 }
 
 /* ======================================================================
@@ -161,6 +170,8 @@ module dividers(L, W, H, div_x, div_y, t = 1.2) {
 module ring(nx = 10, ny = 10) {
     check_size(nx, ny);
     assert(nx >= 4 && ny >= 4, "rings need at least 4 x 4 units");
+    assert(sqrt(2)*(RING_FW + R_IN - PC) > LOBE_R + CLR_FIT + BOSS + R_IN,
+           "RING_FW too narrow for corner bosses");
     L = outer(nx); W = outer(ny); H = RING_H;
     difference() {
         intersection() {
@@ -217,14 +228,23 @@ module connector(q = Q4, stack = false, fins = [], fin_t = 3, fin_h = 20) {
     cs = [for (p = q) [p[0]*P, p[1]*P]];
     x0 = min([for (c = cs) c[0]]) - LOBE_R;  x1 = max([for (c = cs) c[0]]) + LOBE_R;
     y0 = min([for (c = cs) c[1]]) - LOBE_R;  y1 = max([for (c = cs) c[1]]) + LOBE_R;
-    // a fin covers the gap from the box face (G off the junction) outward
-    fx0 = has_fin(fins, "-x") ? G - fin_t : x0;  fx1 = has_fin(fins, "+x") ? -G + fin_t : x1;
-    fy0 = has_fin(fins, "-y") ? G - fin_t : y0;  fy1 = has_fin(fins, "+y") ? -G + fin_t : y1;
+    // a fin clears the box outer face (G off the junction) by FIN_CLR to avoid PETG rubbing
+    fx0 = has_fin(fins, "-x") ? G - FIN_CLR - fin_t : x0;
+    fx1 = has_fin(fins, "+x") ? -G + FIN_CLR + fin_t : x1;
+    fy0 = has_fin(fins, "-y") ? G - FIN_CLR - fin_t : y0;
+    fy1 = has_fin(fins, "+y") ? -G + FIN_CLR + fin_t : y1;
+    if (len(fins) > 0)
+        assert(fin_t >= 1 && fin_h <= max(20, fin_t * 12),
+               "fin aspect ratio too slender for PETG interlayer strength");
     X0 = min(x0, fx0); XW = max(x1, fx1) - X0;
     Y0 = min(y0, fy0); YW = max(y1, fy1) - Y0;
     difference() {
         union() {
-            linear_extrude(t) hull() for (c = cs) translate(c) circle(r = LOBE_R);
+            // 0.25 mm first-layer chamfer around plate perimeter to absorb PETG elephant foot
+            hull() {
+                linear_extrude(EPS) offset(delta = -EF_CHAMFER) hull() for (c = cs) translate(c) circle(r = LOBE_R);
+                translate([0, 0, EF_CHAMFER]) linear_extrude(t - EF_CHAMFER) hull() for (c = cs) translate(c) circle(r = LOBE_R);
+            }
             if (len(fins) > 0) {
                 // slab from fin to plate, inside the pockets (centre band of the plate)
                 if (has_fin(fins, "-y")) translate([x0, fy0, 0]) cube([x1 - x0, (y0 + y1)/2 - fy0, t]);
@@ -232,14 +252,27 @@ module connector(q = Q4, stack = false, fins = [], fin_t = 3, fin_h = 20) {
                 if (has_fin(fins, "-x")) translate([fx0, y0, 0]) cube([(x0 + x1)/2 - fx0, y1 - y0, t]);
                 if (has_fin(fins, "+x")) translate([(x0 + x1)/2, y0, 0]) cube([fx1 - (x0 + x1)/2, y1 - y0, t]);
             }
-            if (has_fin(fins, "-y")) translate([X0, fy0, t - fin_h])  cube([XW, fin_t, fin_h]);
-            if (has_fin(fins, "+y")) translate([X0, -G, t - fin_h])   cube([XW, fin_t, fin_h]);
-            if (has_fin(fins, "-x")) translate([fx0, Y0, t - fin_h])  cube([fin_t, YW, fin_h]);
-            if (has_fin(fins, "+x")) translate([-G, Y0, t - fin_h])   cube([fin_t, YW, fin_h]);
+            if (has_fin(fins, "-y")) translate([X0, fy0, t - fin_h])              cube([XW, fin_t, fin_h]);
+            if (has_fin(fins, "+y")) translate([X0, -G + FIN_CLR, t - fin_h])     cube([XW, fin_t, fin_h]);
+            if (has_fin(fins, "-x")) translate([fx0, Y0, t - fin_h])              cube([fin_t, YW, fin_h]);
+            if (has_fin(fins, "+x")) translate([-G + FIN_CLR, Y0, t - fin_h])     cube([fin_t, YW, fin_h]);
             if (stack) for (c = cs) translate([c[0], c[1], t - EPS])
                 cylinder(r1 = CONE_R, r2 = CONE_R - CONE_H, h = CONE_H + EPS);
         }
-        // stack: the cone caps the hole; flat: through hole
-        for (c = cs) translate([c[0], c[1], -1]) cylinder(d = HOLE_D, h = stack ? t + 1 : t + 2, $fn = 28);
+        for (c = cs) {
+            // anti-elephant-foot entry chamfer on hole bottom
+            translate([c[0], c[1], -EPS])
+                cylinder(d1 = HOLE_D + 2*EF_CHAMFER, d2 = HOLE_D, h = EF_CHAMFER + EPS, $fn = 28);
+            if (stack) {
+                // blind hole with 45-deg self-supporting conical roof (eliminates Ø3.4 mm flat bridge sag in PETG)
+                translate([c[0], c[1], -1])
+                    cylinder(d = HOLE_D, h = t + 1 + EPS, $fn = 28);
+                translate([c[0], c[1], t - EPS])
+                    cylinder(r1 = HOLE_D/2, r2 = EPS, h = HOLE_D/2 + EPS, $fn = 28);
+            } else {
+                translate([c[0], c[1], -1])
+                    cylinder(d = HOLE_D, h = t + 2, $fn = 28);
+            }
+        }
     }
 }

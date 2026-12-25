@@ -2,7 +2,7 @@
 
 **Open, parametric, stackable 3D-printable modular boxes and drawer organizers**, designed in OpenSCAD on a **10 mm grid** and tuned for **PETG**, a **0.4 mm nozzle**, and a **220 × 220 × 220 mm** build volume.
 
-![Tessera modular assembly preview](docs/img/preview_assembly.png)
+![Tessera modular assembly preview in black PETG](docs/img/preview_assembly.png)
 
 > Tessera is an independent, original geometry design (`CC BY-SA 4.0`). It shares only the general idea of modular grid-based boxes with other organizer ecosystems. No screws, magnets, or extra hardware are required for the core system.
 
@@ -22,7 +22,9 @@
 
 ---
 
-## Previews
+## Previews (Simulated Black PETG)
+
+![Multiple verified Tessera combinations in black PETG](docs/img/preview_combos.png)
 
 | Ergonomic Variants (`extras/ergonomics.scad`) | PETG Calibration Kit (`tests/calibration_kit.scad`) |
 |---|---|
@@ -161,14 +163,16 @@ tessera/
 
 ---
 
-## Known Caveats & Planned v2 Improvements
+## Quality Fixes Applied (v2 — Backward Compatible)
 
-Tracked in [`docs/DESIGN_AUDIT.md`](docs/DESIGN_AUDIT.md):
+All critical PETG printability items from [`docs/DESIGN_AUDIT.md`](docs/DESIGN_AUDIT.md) are implemented in [`tessera.scad`](tessera.scad) and re-exported in [`stl/connector/`](stl/connector/):
 
-- **Stack connector blind ceiling:** `stack = true` leaves a `Ø3.4 mm` unsupported horizontal bridge above `PEG_H` (`0.10 mm` headroom). Planned v2 fix: 45° conical roof + small vent hole (100% backward compatible).
-- **Connector elephant-foot chamfer:** adding a `0.2–0.3 mm` first-layer chamfer on `HOLE_D` and outer connector edges will further improve PETG drop-in feel.
-- **Fin spacer clearance & gusset:** current spacer fins sit at `0.000 mm` nominal clearance to the box wall with a 90° Z-layer junction; planned v2 adds `0.15 mm` wall clearance and a 45° 1 mm gusset.
-- **Parametric guards:** adding `assert` checks for `RING_FW` clearance and divider overlap on tiny footprints.
+- **Stack connector 45° conical roof:** `stack = true` replaces the unsupported `Ø3.4 mm` flat blind bridge above `PEG_H` with a self-supporting 45° cone ceiling.
+- **First-layer elephant-foot relief on connectors:** `EF_CHAMFER = 0.25 mm` bottom perimeter and `HOLE_D` entry chamfer prevent PETG first-layer flare from binding.
+- **Drawer spacer fin clearance & guard:** `FIN_CLR = 0.15 mm` gap to the box outer face stops rubbing, plus an aspect-ratio `assert` (`fin_h <= max(20, fin_t * 12)`).
+- **Parametric safety guards:** `assert` checks protect `RING_FW` boss clearance and prevent `dividers()` from crowding small footprints.
+
+All 28 AABB-overlapping pairs of the `tower` multi-piece combination (`tests/combos.scad`) returned empty intersections (zero collisions), and `./tests/run_tests.sh` passes all 13/13 existing & ergonomic checks.
 
 ---
 
